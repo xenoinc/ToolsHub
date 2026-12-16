@@ -166,10 +166,10 @@ public class BundledAddinTests
       {
         var page = scope.ServiceProvider.GetRequiredService<Xeno.Dockzi.SidebarAddin.Views.PreferencesPage>();
         Assert.AreEqual(2, Find<ComboBox>(page, "ComboScreenArea").SelectedIndex);
-        Assert.AreEqual(0, Find<ComboBox>(page, "ComboScreenOrientaiton").SelectedIndex);
+        Assert.AreEqual(0, Find<ComboBox>(page, "ComboScreenOrientation").SelectedIndex);
 
         Find<ComboBox>(page, "ComboScreenArea").SelectedIndex = 3;
-        Find<ComboBox>(page, "ComboScreenOrientaiton").SelectedIndex = 0;
+        Find<ComboBox>(page, "ComboScreenOrientation").SelectedIndex = 0;
 
         Assert.IsTrue(page.OnSave());
       }

@@ -47,11 +47,11 @@ public partial class PreferencesPage : Form, IPreferencePageActions
 
     ComboScreenArea.SelectedIndexChanged += (sender, args) =>
     {
-      ComboScreenOrientaiton.SelectedIndex = (int)SelectedScreenOrientation;
+      ComboScreenOrientation.SelectedIndex = (int)SelectedScreenOrientation;
       MarkModified(sender, args);
     };
 
-    ComboScreenOrientaiton.SelectedIndexChanged += MarkModified;
+    ComboScreenOrientation.SelectedIndexChanged += MarkModified;
     UpDownScreenNumber.ValueChanged += MarkModified;
     OpacitySlider.ValueChanged += MarkModified;
     ChkShowOnStart.CheckedChanged += MarkModified;
@@ -106,7 +106,7 @@ public partial class PreferencesPage : Form, IPreferencePageActions
   private void OnLoadSettings()
   {
     ComboScreenArea.SelectedIndex = Math.Clamp((int)_manager.SettingScreenArea, (int)ScreenArea.None, (int)ScreenArea.Bottom);
-    ComboScreenOrientaiton.SelectedIndex = (int)SelectedScreenOrientation;
+    ComboScreenOrientation.SelectedIndex = (int)SelectedScreenOrientation;
     UpDownScreenNumber.Value = Math.Clamp(_manager.SettingScreenNumber, UpDownScreenNumber.Minimum, UpDownScreenNumber.Maximum);
     OpacitySlider.Value = Math.Clamp(_manager.SettingOpacity, OpacitySlider.Minimum, OpacitySlider.Maximum);
     ChkAutoHide.Checked = _settings.GetBool(Constants.AddinId, "AutoHide", true);

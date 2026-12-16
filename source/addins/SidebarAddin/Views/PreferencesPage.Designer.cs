@@ -49,7 +49,7 @@ namespace Xeno.Dockzi.SidebarAddin.Views
     {
       this.flowLayoutPanel1 = new System.Windows.Forms.FlowLayoutPanel();
       this.groupBox3 = new System.Windows.Forms.GroupBox();
-      this.ComboScreenOrientaiton = new System.Windows.Forms.ComboBox();
+      this.ComboScreenOrientation = new System.Windows.Forms.ComboBox();
       this.ComboScreenArea = new System.Windows.Forms.ComboBox();
       this.label3 = new System.Windows.Forms.Label();
       this.label2 = new System.Windows.Forms.Label();
@@ -79,7 +79,7 @@ namespace Xeno.Dockzi.SidebarAddin.Views
       // 
       this.groupBox3.Controls.Add(this.label4);
       this.groupBox3.Controls.Add(this.OpacitySlider);
-      this.groupBox3.Controls.Add(this.ComboScreenOrientaiton);
+      this.groupBox3.Controls.Add(this.ComboScreenOrientation);
       this.groupBox3.Controls.Add(this.ComboScreenArea);
       this.groupBox3.Controls.Add(this.label3);
       this.groupBox3.Controls.Add(this.label2);
@@ -95,18 +95,18 @@ namespace Xeno.Dockzi.SidebarAddin.Views
       this.groupBox3.TabStop = false;
       this.groupBox3.Text = "Sidebar Settings";
       // 
-      // ComboScreenOrientaiton
+      // ComboScreenOrientation
       // 
-      this.ComboScreenOrientaiton.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-      this.ComboScreenOrientaiton.Enabled = false;
-      this.ComboScreenOrientaiton.FormattingEnabled = true;
-      this.ComboScreenOrientaiton.Items.AddRange(new object[] {
+      this.ComboScreenOrientation.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+      this.ComboScreenOrientation.Enabled = false;
+      this.ComboScreenOrientation.FormattingEnabled = true;
+      this.ComboScreenOrientation.Items.AddRange(new object[] {
             "Vertical",
             "Horizontal"});
-      this.ComboScreenOrientaiton.Location = new System.Drawing.Point(119, 140);
-      this.ComboScreenOrientaiton.Name = "ComboScreenOrientaiton";
-      this.ComboScreenOrientaiton.Size = new System.Drawing.Size(121, 21);
-      this.ComboScreenOrientaiton.TabIndex = 16;
+      this.ComboScreenOrientation.Location = new System.Drawing.Point(119, 140);
+      this.ComboScreenOrientation.Name = "ComboScreenOrientation";
+      this.ComboScreenOrientation.Size = new System.Drawing.Size(121, 21);
+      this.ComboScreenOrientation.TabIndex = 16;
       // 
       // ComboScreenArea
       // 
@@ -256,7 +256,7 @@ namespace Xeno.Dockzi.SidebarAddin.Views
     private System.Windows.Forms.Label label1;
     private System.Windows.Forms.Label label3;
     private System.Windows.Forms.Label label2;
-    private System.Windows.Forms.ComboBox ComboScreenOrientaiton;
+    private System.Windows.Forms.ComboBox ComboScreenOrientation;
     private System.Windows.Forms.ComboBox ComboScreenArea;
     private System.Windows.Forms.Label label4;
     private System.Windows.Forms.TrackBar OpacitySlider;
