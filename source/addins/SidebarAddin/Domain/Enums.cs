@@ -64,18 +64,19 @@ public enum OnHideEffect
 /// <summary>Position of toolbar</summary>
 public enum ScreenArea
 {
-  None,
-  Left,
-  Right,
-  Top,
-  Bottom
+  // Persisted values also match the screen-area combo-box indexes.
+  None = 0,
+  Left = 1,
+  Right = 2,
+  Top = 3,
+  Bottom = 4
 }
 
 /// <summary>Toolbar layout orientation</summary>
 public enum ScreenOrientation
 {
-  Vertical,
-  Horizontal
+  Vertical = 0,
+  Horizontal = 1
 }
 
 [System.Diagnostics.CodeAnalysis.SuppressMessage("StyleCop.CSharp.DocumentationRules", "SA1649:File name should match first type name", Justification = "ok")]

@@ -23,11 +23,11 @@ public sealed class SidebarManager : IDisposable
 
   public int SettingOpacity => _settings.GetInt(Constants.AddinId, Constants.KeyOpacity, 90);
 
-  public int SettingScreenArea => _settings.GetInt(Constants.AddinId, Constants.KeyScreenArea, 1);
+  public ScreenArea SettingScreenArea => (ScreenArea)_settings.GetInt(Constants.AddinId, Constants.KeyScreenArea, (int)ScreenArea.Left);
 
   public int SettingScreenNumber => _settings.GetInt(Constants.AddinId, Constants.KeyScreenNumber, 1);
 
-  public int SettingScreenOrientation => _settings.GetInt(Constants.AddinId, Constants.KeyScreenOrientation, 0);
+  public ScreenOrientation SettingScreenOrientation => (ScreenOrientation)_settings.GetInt(Constants.AddinId, Constants.KeyScreenOrientation, (int)ScreenOrientation.Vertical);
 
   public bool SettingsShowSidebar => _settings.GetBool(Constants.AddinId, Constants.KeyShowSidebars, true);
 

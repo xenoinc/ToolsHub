@@ -1,4 +1,4 @@
-﻿/* Copyright Xeno Innovations, Inc. 2019
+/* Copyright Xeno Innovations, Inc. 2019
  * Date:    2019-4-9
  * Author:  Damian Suess
  * File:    PreferencesPage.Designer.cs
@@ -21,6 +21,17 @@ namespace Xeno.Dockzi.SidebarAddin.Views
     /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
     protected override void Dispose(bool disposing)
     {
+      if (disposing)
+      {
+        _shortcutList?.Dispose();
+        _shortcutImages?.Dispose();
+        _shortcutPreview?.Dispose();
+        _shortcutName?.Dispose();
+        _shortcutCommand?.Dispose();
+        _shortcutBrowse?.Dispose();
+        _shortcutSave?.Dispose();
+        _shortcutStatus?.Dispose();
+      }
       if (disposing && (components != null))
       {
         components.Dispose();

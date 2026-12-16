@@ -11,6 +11,7 @@ using Xeno.Dockzi.Services.Logging;
 using Xeno.Dockzi.SidebarAddin.Domain;
 using Xeno.Dockzi.SidebarAddin.Models;
 using Xeno.Dockzi.SidebarAddin.Services;
+using DockScreenArea = Xeno.Dockzi.SidebarAddin.Domain.ScreenArea;
 
 public sealed class ToolbarViewModel : INotifyPropertyChanged
 {
@@ -63,9 +64,9 @@ public sealed class ToolbarViewModel : INotifyPropertyChanged
 
   public double Opacity => Math.Clamp(_appearance.Opacity, 20, 100) / 100.0;
 
-  public Orientation Orientation => ScreenArea == 3 || ScreenArea == 4 ? Orientation.Horizontal : Orientation.Vertical;
+  public Orientation Orientation => ScreenArea is DockScreenArea.Top or DockScreenArea.Bottom ? Orientation.Horizontal : Orientation.Vertical;
 
-  public int ScreenArea => _appearance.ScreenArea;
+  public DockScreenArea ScreenArea => _appearance.ScreenArea;
 
   public int ScreenNumber => _appearance.ScreenNumber;
 
@@ -163,6 +164,43 @@ public sealed class ToolbarViewModel : INotifyPropertyChanged
     var next = _items.ToList();
     next.Remove(item);
     return Commit(next);
+  }
+
+  /// <summary>Saves an edited launcher without changing its identity or position.</summary>
+  /// <param name="id">The unique identifier of the launcher to update.</param>
+  /// <param name="title">The new title of the launcher.</param>
+  /// <param name="target">The new target of the launcher.</param>
+  /// <returns>True if the launcher was successfully updated; otherwise, false.</returns>
+  public bool Update(string id, string title, string target)
+  {
+    if (_loadFailed)
+      return false;
+
+    int index = _items.ToList().FindIndex(icon => icon.Item.Id == id);
+    if (index < 0)
+    {
+      Error = "This shortcut is no longer docked. Select another shortcut.";
+      return false;
+    }
+
+    if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(target))
+    {
+      Error = "Enter a name and command for the shortcut.";
+      return false;
+    }
+
+    try
+    {
+      var next = _items.ToList();
+      next[index] = CreateIcon(new DockLauncher { Id = id, Title = title.Trim(), Target = target.Trim() });
+      next[index].IsRunning = _items[index].IsRunning;
+      return Commit(next);
+    }
+    catch (Exception ex)
+    {
+      ReportError("Unable to update the shortcut. Your previous shortcut has been kept.", ex);
+      return false;
+    }
   }
 
   private bool Commit(List<LauncherIcon> next)

@@ -1,4 +1,4 @@
-﻿/* Copyright Xeno Innovations, Inc. 2019
+/* Copyright Xeno Innovations, Inc. 2019
  * Date:    2019-4-20
  * Author:  Damian Suess
  * File:    Sidebar.cs
@@ -6,9 +6,7 @@
  *
  */
 
-using System;
 using System.Drawing;
-using System.Runtime.InteropServices;
 
 namespace Xeno.Dockzi.SidebarAddin.Domain
 {
@@ -54,7 +52,7 @@ namespace Xeno.Dockzi.SidebarAddin.Domain
 
     public bool ScreenPositionCenter { get; set; } = false;
 
-    /// <summary>User is able to click and move toolbar body</summary>
+    /// <summary>Gets or sets a value indicating whether the user can click and move toolbar body.</summary>
     public bool ScreenPositionFixed { get; set; } = true;
 
     public string TintColor { get; set; } = string.Empty;

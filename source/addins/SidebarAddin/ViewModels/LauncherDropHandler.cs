@@ -16,6 +16,7 @@ public sealed class LauncherDropHandler
   {
     if (data.GetDataPresent(ItemDragFormat))
       return data.GetData(ItemDragFormat) is LauncherIcon item && _model.Move(item, insertionIndex);
+
     string[] paths = GetPaths(data);
     return paths.Length > 0 && _model.AddPaths(paths, insertionIndex);
   }
@@ -30,8 +31,10 @@ public sealed class LauncherDropHandler
 
     if (GetPaths(data).Length == 0)
       return DragDropEffects.None;
+
     if ((allowedEffects & DragDropEffects.Copy) != 0)
       return DragDropEffects.Copy;
+
     return allowedEffects & DragDropEffects.Link;
   }
 
@@ -39,14 +42,17 @@ public sealed class LauncherDropHandler
   {
     if (data.GetData(DataFormats.FileDrop) is string[] paths)
       return paths;
+
     string text = data.GetData(DataFormats.UnicodeText) as string ?? data.GetData(DataFormats.Text) as string;
     if (string.IsNullOrWhiteSpace(text))
       return Array.Empty<string>();
+
     text = text.Trim().Trim('"');
     if (Uri.TryCreate(text, UriKind.Absolute, out var uri))
     {
       if (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
         return new[] { uri.AbsoluteUri };
+
       if (uri.IsFile && (File.Exists(uri.LocalPath) || Directory.Exists(uri.LocalPath)))
         return new[] { uri.LocalPath };
     }

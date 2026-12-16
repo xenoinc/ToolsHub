@@ -10,19 +10,19 @@ public sealed class DockAutoHide
 
   public double Progress { get; private set; }
 
-  public static Vector Offset(Size size, int edge, double progress)
+  public static Vector Offset(Size size, ScreenArea edge, double progress)
   {
     progress = Math.Clamp(progress, 0, 1);
     return edge switch
     {
-      2 => new Vector(Math.Max(0, size.Width - 3) * progress, 0),
-      3 => new Vector(0, -Math.Max(0, size.Height - 3) * progress),
-      4 => new Vector(0, Math.Max(0, size.Height - 3) * progress),
+      ScreenArea.Right => new Vector(Math.Max(0, size.Width - 3) * progress, 0),
+      ScreenArea.Top => new Vector(0, -Math.Max(0, size.Height - 3) * progress),
+      ScreenArea.Bottom => new Vector(0, Math.Max(0, size.Height - 3) * progress),
       _ => new Vector(-Math.Max(0, size.Width - 3) * progress, 0),
     };
   }
 
-  public static Rect VisibleArea(Size size, int edge, double progress)
+  public static Rect VisibleArea(Size size, ScreenArea edge, double progress)
   {
     Vector offset = Offset(size, edge, progress);
     var visible = new Rect(offset.X, offset.Y, size.Width, size.Height);
