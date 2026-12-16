@@ -166,10 +166,10 @@ public class BundledAddinTests
       {
         var page = scope.ServiceProvider.GetRequiredService<Xeno.Dockzi.SidebarAddin.Views.PreferencesPage>();
         Assert.AreEqual(2, Find<ComboBox>(page, "ComboScreenArea").SelectedIndex);
-        Assert.AreEqual(0, Find<ComboBox>(page, "ComboScreenOrientaiton").SelectedIndex);
+        Assert.AreEqual(0, Find<ComboBox>(page, "ComboScreenOrientation").SelectedIndex);
 
         Find<ComboBox>(page, "ComboScreenArea").SelectedIndex = 3;
-        Find<ComboBox>(page, "ComboScreenOrientaiton").SelectedIndex = 0;
+        Find<ComboBox>(page, "ComboScreenOrientation").SelectedIndex = 0;
 
         Assert.IsTrue(page.OnSave());
       }
@@ -236,13 +236,13 @@ public class BundledAddinTests
         Find<TrackBar>(page, "Opacity").Value = 60;
         Find<CheckBox>(page, "ChkAutoHide").Checked = false;
 
-        Assert.AreEqual(3, window.Appearance.ScreenArea);
+        Assert.AreEqual(Xeno.Dockzi.SidebarAddin.Domain.ScreenArea.Top, window.Appearance.ScreenArea);
         Assert.AreEqual(60, window.Appearance.Opacity);
         Assert.IsFalse(window.Appearance.AutoHide);
         Assert.AreEqual("1", fixture.Settings.GetValue("Sidebar", "ScreenArea"));
       }
 
-      Assert.AreEqual(1, window.Appearance.ScreenArea);
+      Assert.AreEqual(Xeno.Dockzi.SidebarAddin.Domain.ScreenArea.Left, window.Appearance.ScreenArea);
       Assert.AreEqual(90, window.Appearance.Opacity);
       Assert.IsTrue(window.Appearance.AutoHide);
       Assert.AreEqual(1, fixture.Windows.Created);
@@ -256,7 +256,7 @@ public class BundledAddinTests
         Find<ComboBox>(page, "ComboScreenArea").SelectedIndex = 4;
       }
 
-      Assert.AreEqual(2, window.Appearance.ScreenArea);
+      Assert.AreEqual(Xeno.Dockzi.SidebarAddin.Domain.ScreenArea.Right, window.Appearance.ScreenArea);
       Assert.IsFalse(window.Appearance.AutoHide);
       Assert.AreEqual("2", fixture.Settings.GetValue("Sidebar", "ScreenArea"));
     });
@@ -354,6 +354,54 @@ public class BundledAddinTests
     Assert.IsTrue(fixture.Volumes.Force);
     Assert.AreEqual(1, fixture.Volumes.MountCount);
     Assert.AreEqual(1, fixture.Volumes.DismountCount);
+  }
+
+  [TestMethod]
+  public void SidebarShortcutEditorSavesSelectionAndTracksDockChanges()
+  {
+    RunSta(() =>
+    {
+      using var fixture = new Fixture();
+      var model = fixture.Provider.GetRequiredService<Xeno.Dockzi.SidebarAddin.ViewModels.ToolbarViewModel>();
+      Assert.IsTrue(model.AddPaths(new[] { "https://example.com/first", "https://example.com/second" }, 0));
+      using var scope = fixture.Provider.CreateScope();
+      using var page = scope.ServiceProvider.GetRequiredService<Xeno.Dockzi.SidebarAddin.Views.PreferencesPage>();
+      page.StartPosition = FormStartPosition.Manual;
+      page.Location = new System.Drawing.Point(-32000, -32000);
+      page.ShowInTaskbar = false;
+      page.ClientSize = new System.Drawing.Size(460, 380);
+      page.Show();
+      var tabs = Find<TabControl>(page, "SidebarTabs");
+      Assert.AreEqual("General", tabs.TabPages[0].Text);
+      tabs.SelectedIndex = 1;
+      Application.DoEvents();
+
+      var list = Find<ListView>(page, "ShortcutList");
+      Assert.AreEqual(2, list.Items.Count);
+      Assert.AreEqual(new System.Drawing.Size(16, 16), list.SmallImageList.ImageSize);
+      Assert.AreEqual(new System.Drawing.Size(32, 32), Find<PictureBox>(page, "ShortcutIcon").Size);
+      Assert.AreEqual("Cmd", list.Columns[2].Text);
+      int previousWidth = list.Width;
+      page.Width += 120;
+      Assert.IsGreaterThan(previousWidth, list.Width);
+      string id = model.Items[1].Item.Id;
+      list.Items[0].Selected = false;
+      list.Items[1].Selected = true;
+      Find<TextBox>(page, "ShortcutName").Text = "Project website";
+      Find<TextBox>(page, "ShortcutCommand").Text = "https://example.org/project";
+      Find<Button>(page, "SaveShortcut").PerformClick();
+      Application.DoEvents();
+
+      Assert.AreEqual(id, list.SelectedItems[0].Tag);
+      Assert.AreEqual("Project website", model.Items[1].Title);
+      var saved = fixture.Provider.GetRequiredService<ILauncherStore>().Load();
+      Assert.AreEqual("https://example.org/project", saved[1].Target);
+      Assert.IsTrue(model.AddPaths(new[] { "https://example.com/third" }, 2));
+      Application.DoEvents();
+      Assert.AreEqual(3, list.Items.Count);
+      Assert.AreEqual(id, list.SelectedItems[0].Tag);
+      page.Close();
+    });
   }
 
   private static T Find<T>(Control parent, string name)

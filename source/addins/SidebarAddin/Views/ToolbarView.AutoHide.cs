@@ -85,9 +85,9 @@ public partial class ToolbarView
     EdgeGrip.Width = horizontal ? double.NaN : 3;
     EdgeGrip.Height = horizontal ? 3 : double.NaN;
     EdgeGrip.HorizontalAlignment = horizontal ? HorizontalAlignment.Stretch
-      : _model.ScreenArea == 2 ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+      : _model.ScreenArea == ScreenArea.Right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
     EdgeGrip.VerticalAlignment = !horizontal ? VerticalAlignment.Stretch
-      : _model.ScreenArea == 4 ? VerticalAlignment.Bottom : VerticalAlignment.Top;
+      : _model.ScreenArea == ScreenArea.Bottom ? VerticalAlignment.Bottom : VerticalAlignment.Top;
     var visible = DockAutoHide.VisibleArea(size, _model.ScreenArea, _autoHide.Progress);
     double scaleX = _nativeBounds.Width / ActualWidth;
     double scaleY = _nativeBounds.Height / ActualHeight;

@@ -21,4 +21,14 @@
     </PackageReference>
 
   </ItemGroup>
+  <!-- This partial class extends the preferences form; it is not a separate designer surface. -->
+  <ItemGroup>
+    <Compile Update="Views\PreferencesPage.Shortcuts.cs">
+      <DependentUpon>PreferencesPage.cs</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <EmbeddedResource Update="Views\PreferencesPage.Shortcuts.resx">
+      <ManifestResourceName>Xeno.Dockzi.SidebarAddin.Views.PreferencesPage.Shortcuts</ManifestResourceName>
+    </EmbeddedResource>
+  </ItemGroup>
 </Project>

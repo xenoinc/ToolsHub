@@ -51,6 +51,48 @@ public class SidebarLauncherTests
     Assert.AreEqual(0, hide.Progress);
   }
 
+  [TestMethod]
+  public void EditingLauncherPersistsItsNameAndCommandWithoutChangingOrderOrIdentity()
+  {
+    var store = new MemoryStore();
+    var shell = new FakeShell();
+    var settings = new ApplicationSettings(new SettingsManager(StorageMethod.UnitTest));
+    var model = new ToolbarViewModel(store, shell, settings);
+
+    Assert.IsTrue(model.AddPaths(new[] { "one.exe", "two.exe" }, 0));
+    string id = model.Items[1].Item.Id;
+    Assert.IsTrue(model.Update(id, "My editor", "replacement.exe"));
+
+    Assert.AreEqual("one.exe", model.Items[0].Item.Target);
+    Assert.AreEqual(id, model.Items[1].Item.Id);
+    Assert.AreEqual("My editor", model.Items[1].Title);
+    model.Launch(model.Items[1]);
+    Assert.AreEqual("replacement.exe", shell.Launched.Target);
+
+    var reloaded = new ToolbarViewModel(store, shell, settings);
+    Assert.AreEqual("My editor", reloaded.Items[1].Title);
+    Assert.AreEqual("replacement.exe", reloaded.Items[1].Item.Target);
+  }
+
+  [TestMethod]
+  public void FailedOrInvalidLauncherEditsKeepTheSavedAndVisibleShortcut()
+  {
+    var store = new MemoryStore();
+    var model = new ToolbarViewModel(store, new FakeShell(), new ApplicationSettings(new SettingsManager(StorageMethod.UnitTest)));
+    Assert.IsTrue(model.AddPaths(new[] { "original.exe" }, 0));
+    string id = model.Items[0].Item.Id;
+    Assert.IsFalse(model.Update(id, string.Empty, "replacement.exe"));
+    Assert.IsFalse(model.Update(id, "Replacement", "  "));
+    Assert.IsFalse(model.Update("removed-id", "Replacement", "replacement.exe"));
+    store.FailSave = true;
+    Assert.IsFalse(model.Update(id, "Replacement", "replacement.exe"));
+
+    Assert.AreEqual("original.exe", model.Items[0].Title);
+    Assert.AreEqual("original.exe", model.Items[0].Item.Target);
+    Assert.AreEqual("original.exe", store.Load()[0].Target);
+    Assert.AreEqual(id, store.Load()[0].Id);
+  }
+
   [TestCleanup]
   public void Cleanup() => TestHelpers.CleanTestsFolder();
 
@@ -89,11 +131,11 @@ public class SidebarLauncherTests
   }
 
   [TestMethod]
-  [DataRow(1, -1920.0, 460.0)]
-  [DataRow(2, -80.0, 460.0)]
-  [DataRow(3, -1000.0, 40.0)]
-  [DataRow(4, -1000.0, 880.0)]
-  public void DockBoundsRespectEachEdgeAndNegativeMonitorCoordinates(int edge, double x, double y)
+  [DataRow(ScreenArea.Left, -1920.0, 460.0)]
+  [DataRow(ScreenArea.Right, -80.0, 460.0)]
+  [DataRow(ScreenArea.Top, -1000.0, 40.0)]
+  [DataRow(ScreenArea.Bottom, -1000.0, 880.0)]
+  public void DockBoundsRespectEachEdgeAndNegativeMonitorCoordinates(ScreenArea edge, double x, double y)
   {
     var area = new Rect(-1920, 40, 1920, 1040);
     var bounds = DockLayout.Calculate(area, edge, 80, 200);
@@ -141,13 +183,13 @@ public class SidebarLauncherTests
   }
 
   [TestMethod]
-  [DataRow(1)]
-  [DataRow(2)]
-  [DataRow(3)]
-  [DataRow(4)]
-  public void HiddenDockKeepsOnlyAnEdgeStripAndNeverPaintsOnAdjacentMonitor(int edge)
+  [DataRow(ScreenArea.Left)]
+  [DataRow(ScreenArea.Right)]
+  [DataRow(ScreenArea.Top)]
+  [DataRow(ScreenArea.Bottom)]
+  public void HiddenDockKeepsOnlyAnEdgeStripAndNeverPaintsOnAdjacentMonitor(ScreenArea edge)
   {
-    var size = edge >= 3 ? new Size(272, 80) : new Size(80, 272);
+    var size = edge is ScreenArea.Top or ScreenArea.Bottom ? new Size(272, 80) : new Size(80, 272);
     var viewport = new Rect(size);
     for (int frame = 0; frame <= 100; frame++)
     {
@@ -156,13 +198,13 @@ public class SidebarLauncherTests
     }
 
     var strip = DockAutoHide.VisibleArea(size, edge, 1);
-    Assert.AreEqual(3, edge >= 3 ? strip.Height : strip.Width);
+    Assert.AreEqual(3, edge is ScreenArea.Top or ScreenArea.Bottom ? strip.Height : strip.Width);
 
-    if (edge == 1)
+    if (edge == ScreenArea.Left)
       Assert.AreEqual(0, strip.Left);
-    else if (edge == 2)
+    else if (edge == ScreenArea.Right)
       Assert.AreEqual(size.Width, strip.Right);
-    else if (edge == 3)
+    else if (edge == ScreenArea.Top)
       Assert.AreEqual(0, strip.Top);
     else
       Assert.AreEqual(size.Height, strip.Bottom);
@@ -241,9 +283,9 @@ public class SidebarLauncherTests
     RunSta(() =>
     {
       var screen = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea;
-      int edge = System.Windows.Forms.Cursor.Position.X < screen.Left + (screen.Width / 2) ? 2 : 1;
+      ScreenArea edge = System.Windows.Forms.Cursor.Position.X < screen.Left + (screen.Width / 2) ? ScreenArea.Right : ScreenArea.Left;
       var settings = new SettingsManager(StorageMethod.UnitTest);
-      settings.SetValue("Sidebar", "ScreenArea", edge.ToString());
+      settings.SetValue("Sidebar", "ScreenArea", ((int)edge).ToString());
 
       var model = new ToolbarViewModel(new MemoryStore(), new FakeShell(), new ApplicationSettings(settings));
       var view = new ToolbarView(model);
@@ -499,7 +541,7 @@ public class SidebarLauncherTests
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.AreEqual("one.exe", shell.Launched.Target);
 
-        view.ApplySettings(new SidebarAppearance(2, 1, 60, false, false));
+        view.ApplySettings(new SidebarAppearance(ScreenArea.Right, 1, 60, false, false));
         view.UpdateLayout();
 
         Assert.AreEqual(Orientation.Vertical, FindVisual<StackPanel>(launchers).Orientation);

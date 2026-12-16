@@ -1,4 +1,4 @@
-﻿<Window x:Class="Xeno.Dockzi.SidebarAddin.Views.ToolbarView"
+<Window x:Class="Xeno.Dockzi.SidebarAddin.Views.ToolbarView"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Sidebar launcher"
@@ -113,17 +113,34 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="AddTile" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="1" CornerRadius="12">
-              <Border Width="34" Height="34" CornerRadius="17" BorderThickness="1"
-                      BorderBrush="#668ACBFF" Background="#203E5674">
-                <Path Data="M 8,0 L 8,16 M 0,8 L 16,8" Stroke="#C5E3FF" StrokeThickness="2"
-                      Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Border x:Name="AddTile"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+              <Border Width="34"
+                      Height="34"
+                      CornerRadius="17"
+                      BorderThickness="1"
+                      BorderBrush="#668ACBFF"
+                      Background="#203E5674">
+                <Path Data="M 8,0 L 8,16 M 0,8 L 16,8"
+                      Stroke="#C5E3FF"
+                      StrokeThickness="2"
+                      Width="16"
+                      Height="16"
+                      Stretch="Uniform"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center" />
               </Border>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="AddTile" Property="Background" Value="#354E657C" /></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="AddTile" Property="BorderBrush" Value="#A0B6DBFF" /></Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="AddTile" Property="Background" Value="#354E657C" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="AddTile" Property="BorderBrush" Value="#A0B6DBFF" />
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -150,8 +167,12 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <DockPanel LastChildFill="True">
-          <Button x:Name="AddLauncherButton" DockPanel.Dock="Bottom" Style="{StaticResource AddLauncherStyle}"
-                  AllowDrop="True" AutomationProperties.Name="Add launcher" Click="OnAddLauncher"
+          <Button x:Name="AddLauncherButton"
+                  DockPanel.Dock="Bottom"
+                  Style="{StaticResource AddLauncherStyle}"
+                  AllowDrop="True"
+                  AutomationProperties.Name="Add launcher"
+                  Click="OnAddLauncher"
                   ToolTip="Add launcher: click to browse or drop apps and shortcuts here" />
           <ScrollViewer x:Name="LauncherScroll"
                         HorizontalScrollBarVisibility="Disabled"
@@ -186,13 +207,20 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <TextBlock Text="Drop apps here" Foreground="#AEBFD2" TextWrapping="Wrap" TextAlignment="Center"
-                         VerticalAlignment="Center" Margin="6" IsHitTestVisible="False">
+              <TextBlock Text="Drop apps here"
+                         Foreground="#AEBFD2"
+                         TextWrapping="Wrap"
+                         TextAlignment="Center"
+                         VerticalAlignment="Center"
+                         Margin="6"
+                         IsHitTestVisible="False">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
                     <Setter Property="Visibility" Value="Collapsed" />
                     <Style.Triggers>
-                      <DataTrigger Binding="{Binding Items.Count}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                      <DataTrigger Binding="{Binding Items.Count}" Value="0">
+                        <Setter Property="Visibility" Value="Visible" />
+                      </DataTrigger>
                     </Style.Triggers>
                   </Style>
                 </TextBlock.Style>
