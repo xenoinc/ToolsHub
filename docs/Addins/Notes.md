@@ -12,6 +12,7 @@ Addins metadata is declared in `source/addins/NotesAddin/AddinAssembly.cs`.
 * In the editor, **Tab** inserts two spaces. **Enter** at the end of a list item continues `-`, `*`, or `+` bullets, or increments numbered markers such as `1.` and `1)`, preserving indentation. Enter on an empty item ends the list. Code blocks and typing in the middle of a line keep normal Enter behavior.
 * Press **Esc** while editing to discard unsaved changes and return to the formatted view. Press **Esc** again from the formatted view to close. Dismissing a new, discarded draft this way does not save it.
 * Click the hollow pin beside Save to keep the note above other windows. The pin fills when enabled; click again to unpin. Pin state is saved with the note using `!Pinned: True` or `!Pinned: False`.
+* Choose **… > Colors** to select Yellow, Green, Pink, Purple, Blue, Light Gray, or Gray from the supplied palette. Each item shows a color sample and name; a checkmark marks the current color. Yellow is the default. Color is applied immediately and saved with the note in `!NoteColor`.
 * Drag the title to move the note, resize its edges, and use **×** to close. Closing also saves pending changes. If saving fails, the note stays open unless you explicitly discard it.
 * Notes use the embedded `NoteIcon.ico` and share their own Windows taskbar group, separate from Dockzi's application icon.
 * The tray submenu shows the **10 most recently saved** notes, newest first. Saving an older note moves it to the top. Closing a note keeps its file.
@@ -32,6 +33,6 @@ Saved files begin with settings separated from the Markdown body by a blank line
 Note content
 ```
 
-`SaveDate` uses UTC and the 24-hour format `yyyy-MM-dd_HH:mm:ss`. Preferences displays that date in local time. An empty `Reminder` means unset; a reminder value uses the same date format. Color and reminder settings, including custom headers, are preserved when editing the note. These headers are file metadata and are hidden in both the editor and preview. Reminder scheduling and color controls are not currently provided. Older files without headers remain readable and acquire default settings on their next save.
+`SaveDate` uses UTC and the 24-hour format `yyyy-MM-dd_HH:mm:ss`. Preferences displays that date in local time. An empty `Reminder` means unset; a reminder value uses the same date format. Color and reminder settings, including custom headers, are preserved when editing the note. These headers are file metadata and are hidden in both the editor and preview. Reminder scheduling is not currently provided. Older files without headers remain readable and acquire default settings on their next save.
 
 The preview uses [Markdig](https://github.com/xoofx/markdig) to parse CommonMark and renders native WPF text for headings, emphasis, lists, quotes, code, and separators. Links are displayed as text; remote images and embedded HTML are not loaded or executed. Markdown source is preserved when saving.

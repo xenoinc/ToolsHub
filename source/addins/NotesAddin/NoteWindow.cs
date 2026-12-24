@@ -81,7 +81,9 @@ public sealed class NoteWindow : Window
     layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(38) });
     layout.RowDefinitions.Add(new RowDefinition());
 
-    var header = new Grid { Background = new SolidColorBrush(Color.FromRgb(247, 227, 125)) };
+    var selectedColor = NoteColors.Find(_metadata.TryGetValue("NoteColor", out var colorName) ? colorName : "Yellow");
+    Background = new SolidColorBrush(selectedColor.PaperColor);
+    var header = new Grid { Background = new SolidColorBrush(selectedColor.HeaderColor) };
     header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(38) });
     header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(38) });
     header.ColumnDefinitions.Add(new ColumnDefinition());
@@ -156,6 +158,38 @@ public sealed class NoteWindow : Window
     deleteItem.Click += (_, _) => DeleteNote();
 
     var menu = new ContextMenu { PlacementTarget = moreButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+    var colorsMenu = new MenuItem { Header = "Colors" };
+    foreach (var color in NoteColors.All)
+    {
+      var sample = new System.Windows.Shapes.Rectangle
+      {
+        Width = 16,
+        Height = 16,
+        Fill = new SolidColorBrush(color.HeaderColor),
+        Stroke = Brushes.DimGray,
+        StrokeThickness = 0.5,
+        Margin = new Thickness(0, 0, 8, 0),
+      };
+      var label = new StackPanel { Orientation = Orientation.Horizontal };
+      label.Children.Add(sample);
+      label.Children.Add(new TextBlock { Text = color.Name, VerticalAlignment = VerticalAlignment.Center });
+      var item = new MenuItem { Header = label, Tag = color.Name, IsCheckable = true, IsChecked = color == selectedColor };
+      System.Windows.Automation.AutomationProperties.SetName(item, color.Name);
+      item.Click += (_, _) =>
+      {
+        Background = new SolidColorBrush(color.PaperColor);
+        header.Background = new SolidColorBrush(color.HeaderColor);
+        _metadata["NoteColor"] = color.Name;
+        _settingsChanged = true;
+        foreach (MenuItem choice in colorsMenu.Items)
+          choice.IsChecked = Equals(choice.Tag, color.Name);
+        UpdateTitle();
+      };
+      colorsMenu.Items.Add(item);
+    }
+
+    menu.Items.Add(colorsMenu);
+    menu.Items.Add(new Separator());
     menu.Items.Add(deleteItem);
 
     moreButton.ContextMenu = menu;

@@ -78,7 +78,7 @@ public class NotesAddinTests
 
         Assert.IsTrue(button.ContextMenu.IsOpen);
 
-        var delete = (System.Windows.Controls.MenuItem)button.ContextMenu.Items[0];
+        var delete = button.ContextMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(item => Equals(item.Header, "Delete"));
 
         Assert.AreEqual("Delete", delete.Header);
         Assert.IsNotNull(delete.Icon);
