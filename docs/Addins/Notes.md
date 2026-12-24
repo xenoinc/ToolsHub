@@ -9,6 +9,7 @@ Addins metadata is declared in `source/addins/NotesAddin/AddinAssembly.cs`.
 * Change or disable the global shortcut in **Preferences > Notes**. An optional Windows modifier is available. A conflicting shortcut reports an error; the tray command remains available.
 * Write Markdown or plain text. Use `# Title here` for the centered window title. Notes without a level-one heading are called **Untitled note**.
 * Click the rendered note (or press **F2**) to edit the source. Press **Ctrl+S** or click the small save icon to save and return to the formatted view.
+* **Shift+Tab** removes up to two leading spaces (or one tab) from the current line or every selected line. Lines already at the left margin stay in place, and a selected block can be restored with one Undo.
 * In the editor, **Tab** inserts two spaces. **Enter** at the end of a list item continues `-`, `*`, or `+` bullets, or increments numbered markers such as `1.` and `1)`, preserving indentation. Enter on an empty item ends the list. Code blocks and typing in the middle of a line keep normal Enter behavior.
 * Press **Esc** while editing to discard unsaved changes and return to the formatted view. Press **Esc** again from the formatted view to close. Dismissing a new, discarded draft this way does not save it.
 * Click the hollow pin beside Save to keep the note above other windows. The pin fills when enabled; click again to unpin. Pin state is saved with the note using `!Pinned: True` or `!Pinned: False`.

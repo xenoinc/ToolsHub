@@ -102,6 +102,64 @@ public class NoteEditorTests
     });
   }
 
+  [TestMethod]
+  [DataRow("  - First", 9, "- First", 7)]
+  [DataRow(" - First", 8, "- First", 7)]
+  [DataRow("\t- First", 8, "- First", 7)]
+  [DataRow("  plain text", 5, "plain text", 3)]
+  [DataRow("  1. First", 0, "1. First", 0)]
+  [DataRow("- First", 3, "- First", 3)]
+  [DataRow("", 0, "", 0)]
+  public void ShiftTabUnindentsCurrentLineAndStopsAtLeftMargin(string text, int caret, string expected, int expectedCaret)
+  {
+    WithEditor(text, editor =>
+    {
+      editor.CaretIndex = caret;
+      Unindent(editor);
+      Assert.AreEqual(expected, editor.Text);
+      Assert.AreEqual(expectedCaret, editor.CaretIndex);
+      Assert.AreEqual(0, editor.SelectionLength);
+      if (text != expected)
+      {
+        editor.Undo();
+        Assert.AreEqual(text, editor.Text);
+      }
+    });
+  }
+
+  [TestMethod]
+  [DataRow("\n")]
+  [DataRow("\r\n")]
+  public void ShiftTabUnindentsSelectedBlockAsOneUndoOperation(string newline)
+  {
+    string text = "  alpha" + newline + "    beta" + newline + "gamma";
+    string expected = "alpha" + newline + "  beta" + newline + "gamma";
+    WithEditor(text, editor =>
+    {
+      editor.SelectAll();
+      Unindent(editor);
+      Assert.AreEqual(expected, editor.Text);
+      Assert.AreEqual(expected, editor.SelectedText);
+      editor.Undo();
+      Assert.AreEqual(text, editor.Text);
+    });
+  }
+
+  [TestMethod]
+  public void ShiftTabDoesNotUnindentLineJustBeyondSelection()
+  {
+    WithEditor("  one\n  two\n  three", editor =>
+    {
+      editor.Select(2, 10);
+      Unindent(editor);
+      Assert.AreEqual("one\ntwo\n  three", editor.Text);
+      Assert.AreEqual("one\ntwo\n", editor.SelectedText);
+      Unindent(editor);
+      Assert.AreEqual("one\ntwo\n  three", editor.Text);
+      Assert.AreEqual("one\ntwo\n", editor.SelectedText);
+    });
+  }
+
   private static bool Press(TextBox editor, Key key)
   {
     var args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(editor), Environment.TickCount, key)
@@ -110,6 +168,14 @@ public class NoteEditorTests
     };
     editor.RaiseEvent(args);
     return args.Handled;
+  }
+
+  private static void Unindent(TextBox editor)
+  {
+    var binding = editor.InputBindings.OfType<KeyBinding>().Single(item => item.Key == Key.Tab && item.Modifiers == ModifierKeys.Shift);
+    var command = (RoutedCommand)binding.Command;
+    Assert.IsTrue(command.CanExecute(null, editor));
+    command.Execute(null, editor);
   }
 
   private static void WithEditor(string text, Action<TextBox> action)
