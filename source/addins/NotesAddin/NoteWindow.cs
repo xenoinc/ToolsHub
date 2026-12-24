@@ -2,6 +2,7 @@ namespace Xeno.Dockzi.NotesAddin;
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -18,6 +19,8 @@ public sealed class NoteWindow : Window
   private readonly Func<string, Note> _save;
   private readonly TextBlock _title;
 
+  private readonly Dictionary<string, string> _metadata;
+  private bool _settingsChanged;
   private bool _discardOnClose;
   private bool _hasSaved;
   private string _savedText;
@@ -39,6 +42,8 @@ public sealed class NoteWindow : Window
     Action delete = null,
     Func<bool> confirmDelete = null)
   {
+    _metadata = new Dictionary<string, string>(note.Metadata, StringComparer.OrdinalIgnoreCase);
+    Topmost = _metadata.TryGetValue("Pinned", out var pinned) && bool.TryParse(pinned, out var isPinned) && isPinned;
     _save = save;
     _delete = delete;
 
@@ -98,6 +103,39 @@ public sealed class NoteWindow : Window
 
     saveButton.Click += (_, _) => SaveNote();
 
+    var pinGlyph = new System.Windows.Shapes.Path
+    {
+      Data = Geometry.Parse("M 6,2 L 14,2 L 13,7 L 16,10 L 16,12 L 4,12 L 4,10 L 7,7 Z M 10,12 L 10,19"),
+      Stroke = Foreground,
+      Fill = Topmost ? Foreground : Brushes.Transparent,
+      StrokeThickness = 1.5,
+      Width = 18,
+      Height = 20,
+      Stretch = Stretch.Uniform,
+    };
+    var pinButton = new System.Windows.Controls.Primitives.ToggleButton
+    {
+      Content = pinGlyph,
+      IsChecked = Topmost,
+      Background = Brushes.Transparent,
+      BorderThickness = new Thickness(0),
+      ToolTip = "Keep note on top",
+    };
+    System.Windows.Automation.AutomationProperties.SetName(pinButton, "Pin note on top");
+    Grid.SetColumn(pinButton, 1);
+    pinButton.Checked += (_, _) => SetPinned(true);
+    pinButton.Unchecked += (_, _) => SetPinned(false);
+    header.Children.Add(pinButton);
+
+    void SetPinned(bool pinned)
+    {
+      Topmost = pinned;
+      pinGlyph.Fill = pinned ? Foreground : Brushes.Transparent;
+      _metadata["Pinned"] = pinned.ToString();
+      _settingsChanged = true;
+      UpdateTitle();
+    }
+
     var moreButton = new Button
     {
       Content = "\uE712",
@@ -141,8 +179,7 @@ public sealed class NoteWindow : Window
         DragMove();
     };
 
-    Grid.SetColumn(_title, 1);
-    Grid.SetColumnSpan(_title, 2);
+    Grid.SetColumn(_title, 2);
     var closeButton = new Button
     {
       Content = "×",
@@ -243,7 +280,7 @@ public sealed class NoteWindow : Window
 
     Closing += (_, e) =>
     {
-      if (!_discardOnClose && (_editor.Text != _savedText || !_hasSaved) && !SaveNote())
+      if (!_discardOnClose && (_editor.Text != _savedText || !_hasSaved || _settingsChanged) && !SaveNote())
       {
         e.Cancel = MessageBox.Show(this, "The note could not be saved. Close and discard these changes?", "Unsaved note", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes;
       }
@@ -265,6 +302,8 @@ public sealed class NoteWindow : Window
       ShowPreview();
     }
   }
+
+  public IReadOnlyDictionary<string, string> Metadata => _metadata;
 
   public bool IsEditing => _editor.Visibility == Visibility.Visible;
 
@@ -315,6 +354,7 @@ public sealed class NoteWindow : Window
       var saved = _save(_editor.Text);
       _savedText = saved.Text;
       _hasSaved = true;
+      _settingsChanged = false;
       UpdateTitle();
       ShowPreview();
       return true;
@@ -351,6 +391,6 @@ public sealed class NoteWindow : Window
   private void UpdateTitle()
   {
     Title = Note.GetTitle(_editor.Text);
-    _title.Text = Title + (_editor.Text != _savedText || !_hasSaved ? " *" : string.Empty);
+    _title.Text = Title + (_editor.Text != _savedText || !_hasSaved || _settingsChanged ? " *" : string.Empty);
   }
 }

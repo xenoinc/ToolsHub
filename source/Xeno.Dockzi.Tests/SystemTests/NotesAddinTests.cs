@@ -344,7 +344,7 @@ public class NotesAddinTests
   }
 
   [TestMethod]
-  public void PopupNotesKeepWindowIconAndExpandTitleIntoRemovedHeaderIconSpace()
+  public void PopupNotesKeepWindowIconAndUseFormerHeaderIconSpaceForPin()
   {
     RunSta(() =>
     {
@@ -358,8 +358,10 @@ public class NotesAddinTests
         Assert.IsEmpty(header.Children.OfType<System.Windows.Controls.Image>());
 
         var title = header.Children.OfType<System.Windows.Controls.TextBlock>().Single();
-        Assert.AreEqual(1, System.Windows.Controls.Grid.GetColumn(title));
-        Assert.AreEqual(2, System.Windows.Controls.Grid.GetColumnSpan(title));
+        Assert.AreEqual(2, System.Windows.Controls.Grid.GetColumn(title));
+        Assert.AreEqual(1, System.Windows.Controls.Grid.GetColumnSpan(title));
+        var pin = header.Children.OfType<System.Windows.Controls.Primitives.ToggleButton>().Single();
+        Assert.AreEqual(1, System.Windows.Controls.Grid.GetColumn(pin));
 
         var frame = (System.Windows.Media.Imaging.BitmapFrame)window.Icon;
         Assert.Contains(item => item.PixelWidth == 16, frame.Decoder.Frames);
