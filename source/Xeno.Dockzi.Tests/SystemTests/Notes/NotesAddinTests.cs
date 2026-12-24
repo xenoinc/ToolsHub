@@ -1,4 +1,4 @@
-namespace Xeno.Dockzi.Tests.SystemTests;
+namespace Xeno.Dockzi.Tests.SystemTests.Notes;
 
 using System;
 using System.ComponentModel;
@@ -387,7 +387,7 @@ public class NotesAddinTests
 
       bool confirmed = false;
 
-      using var page = new Xeno.Dockzi.NotesAddin.PreferencesPage(manager, () => confirmed) { ClientSize = new System.Drawing.Size(463, 380) };
+      using var page = new PreferencesPage(manager, () => confirmed) { ClientSize = new System.Drawing.Size(463, 380) };
 
       page.Show();
       var list = (System.Windows.Forms.ListView)page.Controls.Find("SavedNotes", true).Single();

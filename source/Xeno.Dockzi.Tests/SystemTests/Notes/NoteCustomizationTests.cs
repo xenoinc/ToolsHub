@@ -1,4 +1,4 @@
-namespace Xeno.Dockzi.Tests.SystemTests;
+namespace Xeno.Dockzi.Tests.SystemTests.Notes;
 
 using System;
 using System.IO;
@@ -18,48 +18,6 @@ using Xeno.Dockzi.Services;
 [OSCondition(OperatingSystems.Windows)]
 public class NoteCustomizationTests
 {
-  [TestMethod]
-  public void PinTogglesTopmostAndPersistsWithoutChangingNoteText()
-  {
-    RunSta(() => WithStore(store =>
-    {
-      var note = store.Save(Guid.NewGuid(), "# Pin test\n\nKeep this content");
-      using var provider = new ServiceCollection().AddDockzi().BuildServiceProvider();
-      using var manager = new NotesManager(store, provider.GetRequiredService<ISettingsService>(), provider.GetRequiredService<Lite.EventIpc.IEventAggregator>());
-      manager.Open(note);
-      var window = OpenNote();
-      try
-      {
-        var header = Header(window);
-        var pin = header.Children.OfType<ToggleButton>().Single();
-        var glyph = (System.Windows.Shapes.Path)pin.Content;
-        Assert.IsFalse(window.Topmost);
-        Assert.AreEqual(Brushes.Transparent, glyph.Fill);
-        pin.IsChecked = true;
-        Assert.IsTrue(window.Topmost);
-        Assert.AreEqual(window.Foreground, glyph.Fill);
-        Assert.AreEqual(1, Grid.GetColumn(pin));
-        Assert.IsTrue(window.SaveNote());
-        Assert.AreEqual("True", store.Load(note.Id).Metadata["Pinned"]);
-        window.Close();
-        manager.Open(store.Load(note.Id));
-        window = OpenNote();
-        Assert.IsTrue(window.Topmost);
-        pin = Header(window).Children.OfType<ToggleButton>().Single();
-        Assert.IsTrue(pin.IsChecked == true);
-        pin.IsChecked = false;
-        Assert.IsFalse(window.Topmost);
-        window.Close();
-        Assert.AreEqual("False", store.Load(note.Id).Metadata["Pinned"]);
-        Assert.AreEqual(note.Text, store.Load(note.Id).Text);
-      }
-      finally
-      {
-        window.CloseWithoutSaving();
-      }
-    }));
-  }
-
   [TestMethod]
   [DataRow("Yellow", 235, 201, 30)]
   [DataRow("Green", 126, 201, 116)]
@@ -86,27 +44,79 @@ public class NoteCustomizationTests
         var label = (StackPanel)selected.Header;
         var sample = label.Children.OfType<System.Windows.Shapes.Rectangle>().Single();
         var expected = Color.FromRgb((byte)red, (byte)green, (byte)blue);
+
         Assert.AreEqual(expected, ((SolidColorBrush)sample.Fill).Color);
         Assert.AreEqual(name, label.Children.OfType<TextBlock>().Single().Text);
+
         Header(window).Children.OfType<ToggleButton>().Single().IsChecked = true;
         window.BeginEdit();
         window.NoteText = "# Color test\n\nUnsaved body";
         selected.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
         Assert.IsTrue(window.IsEditing);
         Assert.AreEqual("# Color test\n\nUnsaved body", window.NoteText);
         Assert.AreEqual(note.Text, store.Load(note.Id).Text);
         Assert.AreEqual(expected, ((SolidColorBrush)Header(window).Background).Color);
         Assert.AreEqual(name, colors.Items.OfType<MenuItem>().Single(item => item.IsChecked).Tag);
         Assert.IsTrue(window.SaveNote());
+
         var saved = store.Load(note.Id);
         Assert.AreEqual(name, saved.Metadata["NoteColor"]);
         Assert.AreEqual("True", saved.Metadata["Pinned"]);
+
         window.Close();
         manager.Open(saved);
         window = OpenNote();
         Assert.AreEqual(expected, ((SolidColorBrush)Header(window).Background).Color);
         Assert.AreEqual(name, ColorMenu(window).Items.OfType<MenuItem>().Single(item => item.IsChecked).Tag);
         Assert.IsTrue(window.Topmost);
+      }
+      finally
+      {
+        window.CloseWithoutSaving();
+      }
+    }));
+  }
+
+  [TestMethod]
+  public void PinTogglesTopmostAndPersistsWithoutChangingNoteText()
+  {
+    RunSta(() => WithStore(store =>
+    {
+      var note = store.Save(Guid.NewGuid(), "# Pin test\n\nKeep this content");
+      using var provider = new ServiceCollection().AddDockzi().BuildServiceProvider();
+      using var manager = new NotesManager(store, provider.GetRequiredService<ISettingsService>(), provider.GetRequiredService<Lite.EventIpc.IEventAggregator>());
+      manager.Open(note);
+      var window = OpenNote();
+      try
+      {
+        var header = Header(window);
+        var pin = header.Children.OfType<ToggleButton>().Single();
+        var glyph = (System.Windows.Shapes.Path)pin.Content;
+        Assert.IsFalse(window.Topmost);
+        Assert.AreEqual(Brushes.Transparent, glyph.Fill);
+
+        pin.IsChecked = true;
+        Assert.IsTrue(window.Topmost);
+        Assert.AreEqual(window.Foreground, glyph.Fill);
+        Assert.AreEqual(1, Grid.GetColumn(pin));
+        Assert.IsTrue(window.SaveNote());
+        Assert.AreEqual("True", store.Load(note.Id).Metadata["Pinned"]);
+
+        window.Close();
+        manager.Open(store.Load(note.Id));
+        window = OpenNote();
+        Assert.IsTrue(window.Topmost);
+
+        pin = Header(window).Children.OfType<ToggleButton>().Single();
+        Assert.AreEqual(true, pin.IsChecked);
+
+        pin.IsChecked = false;
+        Assert.IsFalse(window.Topmost);
+
+        window.Close();
+        Assert.AreEqual("False", store.Load(note.Id).Metadata["Pinned"]);
+        Assert.AreEqual(note.Text, store.Load(note.Id).Text);
       }
       finally
       {

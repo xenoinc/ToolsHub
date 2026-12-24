@@ -1,4 +1,4 @@
-namespace Xeno.Dockzi.Tests.SystemTests;
+namespace Xeno.Dockzi.Tests.SystemTests.Notes;
 
 using System;
 using System.Linq;
@@ -31,6 +31,7 @@ public class NoteEditorTests
       Assert.IsTrue(Press(editor, Key.Return));
       Assert.AreEqual(expected, editor.Text);
       Assert.AreEqual(expected.Length, editor.CaretIndex);
+
       editor.Undo();
       Assert.AreEqual(text, editor.Text);
     });
@@ -83,22 +84,18 @@ public class NoteEditorTests
   }
 
   [TestMethod]
-  public void TabInsertsTwoSpacesAtCaretOrReplacesSelectionAndCanBeUndone()
+  public void ShiftTabDoesNotUnindentLineJustBeyondSelection()
   {
-    WithEditor("word", editor =>
+    WithEditor("  one\n  two\n  three", editor =>
     {
-      editor.CaretIndex = 2;
-      Assert.IsTrue(Press(editor, Key.Tab));
-      Assert.AreEqual("wo  rd", editor.Text);
-      Assert.AreEqual(4, editor.CaretIndex);
+      editor.Select(2, 10);
+      Unindent(editor);
+      Assert.AreEqual("one\ntwo\n  three", editor.Text);
+      Assert.AreEqual("one\ntwo\n", editor.SelectedText);
 
-      editor.Undo();
-      Assert.AreEqual("word", editor.Text);
-
-      editor.Select(1, 2);
-      Assert.IsTrue(Press(editor, Key.Tab));
-      Assert.AreEqual("w  d", editor.Text);
-      Assert.AreEqual(3, editor.CaretIndex);
+      Unindent(editor);
+      Assert.AreEqual("one\ntwo\n  three", editor.Text);
+      Assert.AreEqual("one\ntwo\n", editor.SelectedText);
     });
   }
 
@@ -119,6 +116,7 @@ public class NoteEditorTests
       Assert.AreEqual(expected, editor.Text);
       Assert.AreEqual(expectedCaret, editor.CaretIndex);
       Assert.AreEqual(0, editor.SelectionLength);
+
       if (text != expected)
       {
         editor.Undo();
@@ -140,23 +138,29 @@ public class NoteEditorTests
       Unindent(editor);
       Assert.AreEqual(expected, editor.Text);
       Assert.AreEqual(expected, editor.SelectedText);
+
       editor.Undo();
       Assert.AreEqual(text, editor.Text);
     });
   }
 
   [TestMethod]
-  public void ShiftTabDoesNotUnindentLineJustBeyondSelection()
+  public void TabInsertsTwoSpacesAtCaretOrReplacesSelectionAndCanBeUndone()
   {
-    WithEditor("  one\n  two\n  three", editor =>
+    WithEditor("word", editor =>
     {
-      editor.Select(2, 10);
-      Unindent(editor);
-      Assert.AreEqual("one\ntwo\n  three", editor.Text);
-      Assert.AreEqual("one\ntwo\n", editor.SelectedText);
-      Unindent(editor);
-      Assert.AreEqual("one\ntwo\n  three", editor.Text);
-      Assert.AreEqual("one\ntwo\n", editor.SelectedText);
+      editor.CaretIndex = 2;
+      Assert.IsTrue(Press(editor, Key.Tab));
+      Assert.AreEqual("wo  rd", editor.Text);
+      Assert.AreEqual(4, editor.CaretIndex);
+
+      editor.Undo();
+      Assert.AreEqual("word", editor.Text);
+
+      editor.Select(1, 2);
+      Assert.IsTrue(Press(editor, Key.Tab));
+      Assert.AreEqual("w  d", editor.Text);
+      Assert.AreEqual(3, editor.CaretIndex);
     });
   }
 
