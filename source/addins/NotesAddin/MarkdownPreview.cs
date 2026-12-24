@@ -4,13 +4,17 @@ using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
 using Markdig;
+using Markdig.Extensions.EmphasisExtras;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
 /// <summary>Renders CommonMark into native text; HTML and remote images never execute or load.</summary>
 public static class MarkdownPreview
 {
-  private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().DisableHtml().Build();
+  private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
+    .DisableHtml()
+    .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough | EmphasisExtraOptions.Subscript | EmphasisExtraOptions.Inserted)
+    .Build();
 
   public static FlowDocument Render(string text)
   {
@@ -117,7 +121,13 @@ public static class MarkdownPreview
           break;
 
         case EmphasisInline emphasis:
-          Span span = emphasis.DelimiterCount >= 2 ? new Bold() : new Italic();
+          Span span = emphasis.DelimiterChar switch
+          {
+            '~' => new Span { TextDecorations = TextDecorations.Strikethrough },
+            '+' => new Underline(),
+            _ => emphasis.DelimiterCount >= 2 ? new Bold() : new Italic(),
+          };
+
           AddInlines(span.Inlines, emphasis);
           target.Add(span);
           break;
