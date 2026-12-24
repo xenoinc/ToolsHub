@@ -12,7 +12,7 @@ using Markdig;
 using Markdig.Syntax;
 
 /// <summary>Keyboard editing conveniences for Markdown source.</summary>
-internal static class NoteEditorBehavior
+internal static partial class NoteEditorBehavior
 {
   private const string TabReplacement = "  ";
 
@@ -20,6 +20,13 @@ internal static class NoteEditorBehavior
 
   public static void Attach(TextBox editor)
   {
+    AddFormattingCommand(editor, "ToggleNoteBold", Key.B, "**");
+    AddFormattingCommand(editor, "ToggleNoteItalic", Key.I, "_");
+    AddFormattingCommand(editor, "ToggleNoteUnderline", Key.U, "++");
+    var strike = AddFormattingCommand(editor, "ToggleNoteStrikethrough", Key.Oem3, "~");
+
+    // Tilde requires Shift on US keyboards; also accept Ctrl plus the physical tilde key.
+    editor.InputBindings.Add(new KeyBinding(strike, Key.Oem3, ModifierKeys.Control | ModifierKeys.Shift));
     editor.InputBindings.Add(new KeyBinding(UnindentCommand, Key.Tab, ModifierKeys.Shift));
     editor.CommandBindings.Add(new CommandBinding(UnindentCommand, (_, args) =>
     {
@@ -44,10 +51,41 @@ internal static class NoteEditorBehavior
     };
   }
 
+  private static RoutedCommand AddFormattingCommand(TextBox editor, string name, Key key, string delimiter)
+  {
+    var command = new RoutedCommand(name, typeof(NoteEditorBehavior));
+
+    editor.InputBindings.Add(new KeyBinding(command, key, ModifierKeys.Control));
+    editor.CommandBindings.Add(new CommandBinding(command, (_, args) =>
+    {
+      ToggleFormatting(editor, delimiter);
+      args.Handled = true;
+    }, (_, args) =>
+    {
+      args.CanExecute = editor.IsEnabled && !editor.IsReadOnly;
+      args.Handled = true;
+    }));
+
+    return command;
+  }
+
+  /// <summary>
+  ///   Gets a regular expression that matches a Markdown list item at the start of a line, including optional leading
+  ///   spaces or tabs, a list marker, required separator whitespace, and the remaining item text.
+  /// </summary>
+  /// <remarks>Capture groups: 1 = leading indentation, 2 = list marker, 3 = separator whitespace, 4 = list item content.</remarks>
+  /// <returns>
+  ///   A generated <see cref="Regex"/> that matches lines in the form: indentation, list marker
+  ///   (-, +, *, or ordered marker), whitespace, and content.
+  /// </returns>
+  [GeneratedRegex(@"^([ \t]*)([-+*]|[0-9]+[.)])([ \t]+)(.*)$")]
+  private static partial Regex IsCarrotAtStartOfLineRegex();
+
   private static void ReplaceSelection(TextBox editor, string replacement)
   {
     int start = editor.SelectionStart;
     editor.BeginChange();
+
     try
     {
       editor.SelectedText = replacement;
@@ -59,6 +97,73 @@ internal static class NoteEditorBehavior
     }
   }
 
+  private static void ToggleFormatting(TextBox editor, string delimiter)
+  {
+    string text = editor.Text;
+    int start = editor.SelectionStart;
+    int length = editor.SelectionLength;
+
+    // Whitespace belongs outside emphasis delimiters so the generated Markdown renders correctly.
+    if (length > 0)
+    {
+      int end = start + length;
+      while (start < end && char.IsWhiteSpace(text[start]))
+        start++;
+
+      while (end > start && char.IsWhiteSpace(text[end - 1]))
+        end--;
+
+      length = end - start;
+      if (length == 0)
+        return;
+    }
+
+    string selected = text.Substring(start, length);
+    int markerLength = delimiter.Length;
+    string replacement;
+    int innerStart;
+    int innerLength;
+
+    if (length >= markerLength * 2 && selected.StartsWith(delimiter, StringComparison.Ordinal) && selected.EndsWith(delimiter, StringComparison.Ordinal))
+    {
+      replacement = selected.Substring(markerLength, length - (markerLength * 2));
+      innerStart = start;
+      innerLength = replacement.Length;
+    }
+    else if (start >= markerLength &&
+             start + length + markerLength <= text.Length &&
+             text.AsSpan(start - markerLength, markerLength).SequenceEqual(delimiter.AsSpan()) &&
+             text.AsSpan(start + length, markerLength).SequenceEqual(delimiter.AsSpan()))
+    {
+      start -= markerLength;
+      length += markerLength * 2;
+      replacement = selected;
+      innerStart = start;
+      innerLength = selected.Length;
+    }
+    else
+    {
+      replacement = delimiter + selected + delimiter;
+      innerStart = start + markerLength;
+      innerLength = selected.Length;
+    }
+
+    editor.LockCurrentUndoUnit();
+    editor.BeginChange();
+
+    try
+    {
+      editor.Select(start, length);
+      editor.SelectedText = replacement;
+      editor.Select(innerStart, innerLength);
+    }
+    finally
+    {
+      editor.EndChange();
+      editor.LockCurrentUndoUnit();
+    }
+  }
+
   private static bool TryContinueList(TextBox editor)
   {
     if (editor.SelectionLength != 0)
@@ -67,11 +172,15 @@ internal static class NoteEditorBehavior
     string text = editor.Text;
     int caret = editor.CaretIndex;
     int end = text.IndexOfAny(new[] { '\r', '\n' }, caret);
+
     if (end >= 0 && caret != end)
       return false;
 
-    int start = caret == 0 ? 0 : text.LastIndexOfAny(new[] { '\r', '\n' }, caret - 1) + 1;
-    var match = Regex.Match(text.Substring(start, caret - start), @"^([ \t]*)([-+*]|[0-9]+[.)])([ \t]+)(.*)$");
+    int start = caret == 0 ? 0 : text.LastIndexOfAny(['\r', '\n'], caret - 1) + 1;
+
+    // If the caret is at the start of a line, don't continue a list.
+    var match = IsCarrotAtStartOfLineRegex().Match(text.Substring(start, caret - start));
+
     if (!match.Success)
       return false;
 
