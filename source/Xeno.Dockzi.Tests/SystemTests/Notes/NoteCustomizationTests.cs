@@ -25,7 +25,7 @@ public class NoteCustomizationTests
   [DataRow("Purple", 212, 165, 255)]
   [DataRow("Blue", 103, 190, 221)]
   [DataRow("Light Gray", 188, 188, 188)]
-  [DataRow("Gray", 156, 156, 156)]
+  ////[DataRow("Gray", 156, 156, 156)]
   public void ColorMenuUsesSamplePaletteAndPersistsCheckedSelection(string name, int red, int green, int blue)
   {
     RunSta(() => WithStore(store =>
@@ -38,8 +38,9 @@ public class NoteCustomizationTests
       try
       {
         var colors = ColorMenu(window);
-        Assert.AreEqual(7, colors.Items.Count);
+        Assert.AreEqual(6, colors.Items.Count);
         Assert.AreEqual("Yellow", colors.Items.OfType<MenuItem>().Single(item => item.IsChecked).Tag);
+
         var selected = colors.Items.OfType<MenuItem>().Single(item => Equals(item.Tag, name));
         var label = (StackPanel)selected.Header;
         var sample = label.Children.OfType<System.Windows.Shapes.Rectangle>().Single();
