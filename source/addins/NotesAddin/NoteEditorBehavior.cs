@@ -1,6 +1,7 @@
 namespace Xeno.Dockzi.NotesAddin;
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
@@ -15,21 +16,33 @@ internal static class NoteEditorBehavior
 {
   private const string TabReplacement = "  ";
 
-  public static void Attach(TextBox editor) => editor.PreviewKeyDown += (_, e) =>
-  {
-    if (Keyboard.Modifiers != ModifierKeys.None)
-      return;
+  private static readonly RoutedCommand UnindentCommand = new("UnindentNote", typeof(NoteEditorBehavior));
 
-    if (e.Key == Key.Tab)
+  public static void Attach(TextBox editor)
+  {
+    editor.InputBindings.Add(new KeyBinding(UnindentCommand, Key.Tab, ModifierKeys.Shift));
+    editor.CommandBindings.Add(new CommandBinding(UnindentCommand, (_, args) =>
     {
-      ReplaceSelection(editor, TabReplacement);
-      e.Handled = true;
-    }
-    else if (e.Key == Key.Return && TryContinueList(editor))
+      Unindent(editor);
+      args.Handled = true;
+    }));
+
+    editor.PreviewKeyDown += (_, e) =>
     {
-      e.Handled = true;
-    }
-  };
+      if (Keyboard.Modifiers != ModifierKeys.None)
+        return;
+
+      if (e.Key == Key.Tab)
+      {
+        ReplaceSelection(editor, TabReplacement);
+        e.Handled = true;
+      }
+      else if (e.Key == Key.Return && TryContinueList(editor))
+      {
+        e.Handled = true;
+      }
+    };
+  }
 
   private static void ReplaceSelection(TextBox editor, string replacement)
   {
@@ -85,5 +98,51 @@ internal static class NoteEditorBehavior
     string newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : text.Contains('\n') ? "\n" : Environment.NewLine;
     ReplaceSelection(editor, newline + match.Groups[1].Value + marker + match.Groups[3].Value);
     return true;
+  }
+
+  private static void Unindent(TextBox editor)
+  {
+    string text = editor.Text;
+    int selectionStart = editor.SelectionStart;
+    int selectionEnd = selectionStart + editor.SelectionLength;
+    int lastIncluded = editor.SelectionLength > 0 ? selectionEnd - 1 : selectionStart;
+    int lineStart = selectionStart == 0 ? 0 : text.LastIndexOfAny(new[] { '\r', '\n' }, selectionStart - 1) + 1;
+    var removals = new List<(int Start, int Count)>();
+
+    while (lineStart <= lastIncluded && lineStart < text.Length)
+    {
+      int count = text[lineStart] == '\t' ? 1 : text[lineStart] == ' '
+        ? (lineStart + 1 < text.Length && text[lineStart + 1] == ' ' ? 2 : 1) : 0;
+
+      if (count > 0)
+        removals.Add((lineStart, count));
+
+      int newline = text.IndexOfAny(['\r', '\n'], lineStart);
+      if (newline < 0)
+        break;
+
+      lineStart = newline + (text[newline] == '\r' && newline + 1 < text.Length && text[newline + 1] == '\n' ? 2 : 1);
+    }
+
+    if (removals.Count == 0)
+      return;
+
+    int newStart = selectionStart - removals.Sum(removal => Math.Clamp(selectionStart - removal.Start, 0, removal.Count));
+    int newEnd = selectionEnd - removals.Sum(removal => Math.Clamp(selectionEnd - removal.Start, 0, removal.Count));
+    editor.BeginChange();
+    try
+    {
+      foreach (var removal in removals.AsEnumerable().Reverse())
+      {
+        editor.Select(removal.Start, removal.Count);
+        editor.SelectedText = string.Empty;
+      }
+
+      editor.Select(newStart, newEnd - newStart);
+    }
+    finally
+    {
+      editor.EndChange();
+    }
   }
 }

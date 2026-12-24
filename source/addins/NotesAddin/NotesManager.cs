@@ -181,9 +181,10 @@ public sealed partial class NotesManager : IDisposable
       return;
     }
 
-    var window = new NoteWindow(note, text =>
+    NoteWindow window = null;
+    window = new NoteWindow(note, text =>
     {
-      var saved = _store.Save(note.Id, text);
+      var saved = _store.Save(note.Id, text, window.Metadata);
       NotifyChanged();
       return saved;
     }, edit, () => Delete(note.Id));

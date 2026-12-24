@@ -1,4 +1,4 @@
-namespace Xeno.Dockzi.Tests.SystemTests;
+namespace Xeno.Dockzi.Tests.SystemTests.Notes;
 
 using System;
 using System.Runtime.InteropServices;

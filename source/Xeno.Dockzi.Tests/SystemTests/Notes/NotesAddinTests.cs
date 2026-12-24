@@ -1,4 +1,4 @@
-namespace Xeno.Dockzi.Tests.SystemTests;
+namespace Xeno.Dockzi.Tests.SystemTests.Notes;
 
 using System;
 using System.ComponentModel;
@@ -78,7 +78,7 @@ public class NotesAddinTests
 
         Assert.IsTrue(button.ContextMenu.IsOpen);
 
-        var delete = (System.Windows.Controls.MenuItem)button.ContextMenu.Items[0];
+        var delete = button.ContextMenu.Items.OfType<System.Windows.Controls.MenuItem>().Single(item => Equals(item.Header, "Delete"));
 
         Assert.AreEqual("Delete", delete.Header);
         Assert.IsNotNull(delete.Icon);
@@ -344,7 +344,7 @@ public class NotesAddinTests
   }
 
   [TestMethod]
-  public void PopupNotesKeepWindowIconAndExpandTitleIntoRemovedHeaderIconSpace()
+  public void PopupNotesKeepWindowIconAndUseFormerHeaderIconSpaceForPin()
   {
     RunSta(() =>
     {
@@ -358,8 +358,10 @@ public class NotesAddinTests
         Assert.IsEmpty(header.Children.OfType<System.Windows.Controls.Image>());
 
         var title = header.Children.OfType<System.Windows.Controls.TextBlock>().Single();
-        Assert.AreEqual(1, System.Windows.Controls.Grid.GetColumn(title));
-        Assert.AreEqual(2, System.Windows.Controls.Grid.GetColumnSpan(title));
+        Assert.AreEqual(2, System.Windows.Controls.Grid.GetColumn(title));
+        Assert.AreEqual(1, System.Windows.Controls.Grid.GetColumnSpan(title));
+        var pin = header.Children.OfType<System.Windows.Controls.Primitives.ToggleButton>().Single();
+        Assert.AreEqual(1, System.Windows.Controls.Grid.GetColumn(pin));
 
         var frame = (System.Windows.Media.Imaging.BitmapFrame)window.Icon;
         Assert.Contains(item => item.PixelWidth == 16, frame.Decoder.Frames);
@@ -385,7 +387,7 @@ public class NotesAddinTests
 
       bool confirmed = false;
 
-      using var page = new Xeno.Dockzi.NotesAddin.PreferencesPage(manager, () => confirmed) { ClientSize = new System.Drawing.Size(463, 380) };
+      using var page = new PreferencesPage(manager, () => confirmed) { ClientSize = new System.Drawing.Size(463, 380) };
 
       page.Show();
       var list = (System.Windows.Forms.ListView)page.Controls.Find("SavedNotes", true).Single();

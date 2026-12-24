@@ -100,12 +100,18 @@ public sealed class NoteStore
 
   public IReadOnlyList<Note> Recent(int count = 10) => All().Take(Math.Max(0, count)).ToArray();
 
-  public Note Save(Guid id, string text)
+  public Note Save(Guid id, string text, IReadOnlyDictionary<string, string> metadata = null)
   {
     Directory.CreateDirectory(DirectoryPath);
     string path = GetPath(id);
-    var metadata = File.Exists(path) ? Load(id).Metadata : new Dictionary<string, string>();
-    var note = new Note(id, text, DateTime.UtcNow) { Metadata = metadata };
+    var settings = new Dictionary<string, string>(File.Exists(path) ? Load(id).Metadata : new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+    if (metadata != null)
+    {
+      foreach (var entry in metadata)
+        settings[entry.Key] = entry.Value;
+    }
+
+    var note = new Note(id, text, DateTime.UtcNow) { Metadata = settings };
     string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
 
     try
