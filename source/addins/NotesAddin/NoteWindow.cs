@@ -262,8 +262,8 @@ public sealed class NoteWindow : Window
 
     _preview.PreviewMouseLeftButtonDown += (_, e) =>
     {
-      // Leave the scrollbar available for scrolling longer notes.
-      if (e.OriginalSource is DependencyObject source && FindScrollBar(source))
+      // Interactive preview controls handle their own clicks; the note body opens the editor.
+      if (e.OriginalSource is DependencyObject source && FindPreviewControl(source))
         return;
 
       BeginEdit();
@@ -381,7 +381,9 @@ public sealed class NoteWindow : Window
     }
   }
 
-  public bool SaveNote()
+  public bool SaveNote() => PersistNote(refreshPreview: true);
+
+  private bool PersistNote(bool refreshPreview)
   {
     try
     {
@@ -389,8 +391,11 @@ public sealed class NoteWindow : Window
       _savedText = saved.Text;
       _hasSaved = true;
       _settingsChanged = false;
+
       UpdateTitle();
-      ShowPreview();
+
+      if (refreshPreview)
+        ShowPreview();
       return true;
     }
     catch (Exception ex)
@@ -401,11 +406,11 @@ public sealed class NoteWindow : Window
     }
   }
 
-  private static bool FindScrollBar(DependencyObject source)
+  private static bool FindPreviewControl(DependencyObject source)
   {
     while (source != null)
     {
-      if (source is System.Windows.Controls.Primitives.ScrollBar)
+      if (source is System.Windows.Controls.Primitives.ScrollBar or System.Windows.Controls.Primitives.ButtonBase)
         return true;
 
       source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
@@ -416,7 +421,35 @@ public sealed class NoteWindow : Window
 
   private void ShowPreview()
   {
-    _preview.Document = MarkdownPreview.Render(_editor.Text);
+    string previewText = _editor.Text;
+    _preview.Document = MarkdownPreview.Render(previewText, (position, completed) =>
+    {
+      // Source positions remain stable because only the character inside [ ] is replaced.
+      if (IsEditing ||
+          _editor.Text != previewText ||
+          position < 1 ||
+          position + 1 >= previewText.Length ||
+          previewText[position - 1] != '[' ||
+          previewText[position + 1] != ']')
+      {
+        return false;
+      }
+
+      string original = _editor.Text;
+      _editor.Select(position, 1);
+      _editor.SelectedText = completed ? "x" : " ";
+
+      if (!PersistNote(refreshPreview: false))
+      {
+        _editor.Text = original;
+        UpdateTitle();
+        return false;
+      }
+
+      previewText = _editor.Text;
+      return true;
+    });
+
     _editor.Visibility = Visibility.Collapsed;
     _preview.Visibility = Visibility.Visible;
     _preview.Focus();

@@ -1,12 +1,17 @@
 namespace Xeno.Dockzi.NotesAddin;
 
+using System;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using Markdig;
 using Markdig.Extensions.EmphasisExtras;
 using Markdig.Extensions.Tables;
+using Markdig.Extensions.TaskLists;
+using Markdig.Helpers;
+using Markdig.Parsers;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
@@ -17,16 +22,12 @@ using Table = System.Windows.Documents.Table;
 using TableCell = System.Windows.Documents.TableCell;
 using TableRow = System.Windows.Documents.TableRow;
 
-/// <summary>Renders CommonMark and GFM tables into native text; HTML and remote images never execute or load.</summary>
+/// <summary>Renders CommonMark, GFM tables, and interactive task lists into native text; HTML and remote images never execute or load.</summary>
 public static class MarkdownPreview
 {
-  private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
-    .DisableHtml()
-    .UsePipeTables(new PipeTableOptions { UseGfmRules = true })
-    .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough | EmphasisExtraOptions.Subscript | EmphasisExtraOptions.Inserted)
-    .Build();
+  private static readonly MarkdownPipeline Pipeline = CreatePipeline();
 
-  public static FlowDocument Render(string text)
+  public static FlowDocument Render(string text, Func<int, bool, bool> toggleTask = null)
   {
     var document = new FlowDocument
     {
@@ -36,23 +37,26 @@ public static class MarkdownPreview
       PagePadding = new Thickness(22, 16, 22, 20),
     };
 
-    AddBlocks(document.Blocks, Markdown.Parse(text, Pipeline));
+    AddBlocks(document.Blocks, Markdown.Parse(text, Pipeline), toggleTask);
     return document;
   }
 
-  private static void AddBlocks(BlockCollection target, ContainerBlock source)
+  private static void AddBlocks(BlockCollection target, ContainerBlock source, Func<int, bool, bool> toggleTask)
   {
     foreach (var block in source)
     {
       if (block is MarkdownTable table)
       {
-        target.Add(RenderTable(table));
+        target.Add(RenderTable(table, toggleTask));
       }
       else if (block is ListBlock list)
       {
         var rendered = new System.Windows.Documents.List
         {
-          MarkerStyle = list.IsOrdered ? TextMarkerStyle.Decimal : TextMarkerStyle.Disc,
+          MarkerStyle = !list.IsOrdered && list.Cast<ListItemBlock>()
+                                              .All(item => item.FirstOrDefault() is ParagraphBlock paragraph && paragraph.Inline?.FirstChild is TaskList)
+            ? TextMarkerStyle.None
+            : list.IsOrdered ? TextMarkerStyle.Decimal : TextMarkerStyle.Disc,
           Margin = new Thickness(0, 4, 0, 10),
           Padding = new Thickness(24, 0, 0, 0),
         };
@@ -63,7 +67,7 @@ public static class MarkdownPreview
         foreach (ListItemBlock item in list.Cast<ListItemBlock>())
         {
           var entry = new ListItem();
-          AddBlocks(entry.Blocks, item);
+          AddBlocks(entry.Blocks, item, toggleTask);
           rendered.ListItems.Add(entry);
         }
 
@@ -80,7 +84,7 @@ public static class MarkdownPreview
           FontStyle = FontStyles.Italic,
         };
 
-        AddBlocks(section.Blocks, quote);
+        AddBlocks(section.Blocks, quote, toggleTask);
         target.Add(section);
       }
       else if (block is CodeBlock code)
@@ -109,19 +113,53 @@ public static class MarkdownPreview
         }
 
         if (leaf.Inline != null)
-          AddInlines(paragraph.Inlines, leaf.Inline);
+          AddInlines(paragraph.Inlines, leaf.Inline, toggleTask);
 
         target.Add(paragraph);
       }
     }
   }
 
-  private static void AddInlines(InlineCollection target, ContainerInline source)
+  private static void AddInlines(InlineCollection target, ContainerInline source, Func<int, bool, bool> toggleTask)
   {
     foreach (var inline in source)
     {
       switch (inline)
       {
+        case TaskList task:
+          var checkBox = new CheckBox
+          {
+            IsChecked = task.Checked,
+            IsEnabled = toggleTask != null,
+            Margin = new Thickness(0, 0, 4, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            ToolTip = "Toggle task completion",
+          };
+
+          System.Windows.Automation.AutomationProperties.SetName(checkBox, "Task completion");
+          bool restoring = false;
+
+          void TaskChanged(object sender, RoutedEventArgs args)
+          {
+            if (restoring)
+              return;
+
+            bool completed = checkBox.IsChecked == true;
+            if (toggleTask == null || !toggleTask(task.Span.Start + 1, completed))
+            {
+              restoring = true;
+              checkBox.IsChecked = task.Checked;
+              restoring = false;
+            }
+            else
+              task.Checked = completed;
+          }
+
+          checkBox.Checked += TaskChanged;
+          checkBox.Unchecked += TaskChanged;
+          target.Add(new InlineUIContainer(checkBox) { BaselineAlignment = BaselineAlignment.Center });
+          break;
+
         case LiteralInline literal:
           target.Add(new Run(literal.Content.ToString()));
           break;
@@ -142,13 +180,13 @@ public static class MarkdownPreview
             _ => emphasis.DelimiterCount >= 2 ? new Bold() : new Italic(),
           };
 
-          AddInlines(span.Inlines, emphasis);
+          AddInlines(span.Inlines, emphasis, toggleTask);
           target.Add(span);
           break;
 
         case LinkInline link:
           var label = new Span { Foreground = Brushes.SteelBlue, ToolTip = link.Url };
-          AddInlines(label.Inlines, link);
+          AddInlines(label.Inlines, link, toggleTask);
           target.Add(label);
           break;
 
@@ -158,14 +196,24 @@ public static class MarkdownPreview
 
         case ContainerInline container:
           var nested = new Span();
-          AddInlines(nested.Inlines, container);
+          AddInlines(nested.Inlines, container, toggleTask);
           target.Add(nested);
           break;
       }
     }
   }
 
-  private static Table RenderTable(MarkdownTable source)
+  private static MarkdownPipeline CreatePipeline()
+  {
+    var builder = new MarkdownPipelineBuilder()
+      .DisableHtml()
+      .UsePipeTables(new PipeTableOptions { UseGfmRules = true })
+      .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough | EmphasisExtraOptions.Subscript | EmphasisExtraOptions.Inserted);
+    builder.InlineParsers.Insert(0, new GfmTaskListParser());
+    return builder.Build();
+  }
+
+  private static Table RenderTable(MarkdownTable source, Func<int, bool, bool> toggleTask)
   {
     var table = new Table
     {
@@ -205,7 +253,7 @@ public static class MarkdownPreview
         };
 
         if (column < sourceRow.Count)
-          AddBlocks(cell.Blocks, (MarkdownTableCell)sourceRow[column]);
+          AddBlocks(cell.Blocks, (MarkdownTableCell)sourceRow[column], toggleTask);
 
         if (cell.Blocks.Count == 0)
           cell.Blocks.Add(new Paragraph());
@@ -220,5 +268,34 @@ public static class MarkdownPreview
     }
 
     return table;
+  }
+
+  private sealed class GfmTaskListParser : InlineParser
+  {
+    public GfmTaskListParser() => OpeningCharacters = new[] { '[' };
+
+    public override bool Match(InlineProcessor processor, ref StringSlice slice)
+    {
+      if (processor.Block is not ParagraphBlock paragraph
+        || paragraph.Parent is not ListItemBlock item
+        || item.FirstOrDefault() != paragraph
+        || processor.GetSourcePosition(slice.Start) != paragraph.Span.Start
+        || (slice.PeekChar(1) is not 'x' and not 'X' && !char.IsWhiteSpace(slice.PeekChar(1)))
+        || slice.PeekChar(2) != ']'
+        || (slice.PeekChar(3) != '\0' && !char.IsWhiteSpace(slice.PeekChar(3))))
+        return false;
+
+      int position = processor.GetSourcePosition(slice.Start, out int line, out int column);
+      processor.Inline = new TaskList
+      {
+        Span = new SourceSpan(position, position + 2),
+        Line = line,
+        Column = column,
+        Checked = slice.PeekChar(1) is 'x' or 'X',
+      };
+
+      slice.Start += 3;
+      return true;
+    }
   }
 }

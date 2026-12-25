@@ -52,3 +52,14 @@ Tables use a header row followed by a delimiter row. Colons in the delimiter sel
 * Leading and trailing pipes are optional. Escape a literal pipe as `\|`, including inside inline code or emphasis.
 * The header and delimiter must have the same number of cells. Missing body cells are empty; extra body cells are ignored, as in GitHub.
 * Cells support inline Markdown, including bold, italics, code, and link labels. Tables end at a blank line or another block; fenced code stays literal.
+
+GFM task lists render as clickable checkboxes in preview:
+
+```markdown
+* [ ] Write the note
+* [x] Add tables
+* [ ] Ship it
+  * [ ] Review the release
+```
+
+Click a checkbox (or focus it and press **Space**) to mark a task complete or incomplete. Each change immediately saves the note while keeping preview mode and the current scroll position. Only the character inside the task marker changes; the rest of the Markdown and note settings are preserved. If saving fails, the checkbox reverts. Task lists support nested items, numbered lists, and uppercase `[X]`. Markers in code, ordinary text, or later paragraphs are left literal.
