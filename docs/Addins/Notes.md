@@ -38,4 +38,30 @@ Note content
 
 `SaveDate` uses UTC and the 24-hour format `yyyy-MM-dd_HH:mm:ss`. Preferences displays that date in local time. An empty `Reminder` means unset; a reminder value uses the same date format. Color and reminder settings, including custom headers, are preserved when editing the note. These headers are file metadata and are hidden in both the editor and preview. Reminder scheduling is not currently provided. Older files without headers remain readable and acquire default settings on their next save.
 
-The preview uses [Markdig](https://github.com/xoofx/markdig) to parse CommonMark and renders native WPF text for headings, emphasis, lists, quotes, code, and separators. Links are displayed as text; remote images and embedded HTML are not loaded or executed. Markdown source is preserved when saving.
+The preview uses [Markdig](https://github.com/xoofx/markdig) to parse CommonMark and renders native WPF text for headings, emphasis, lists, quotes, code, separators, and [GitHub Flavored Markdown tables](https://github.github.com/gfm/#tables-extension-). Links are displayed as text; remote images and embedded HTML are not loaded or executed. Markdown source is preserved when saving.
+
+Tables use a header row followed by a delimiter row. Colons in the delimiter select left, center, or right alignment:
+
+```markdown
+| Task | Status | Count |
+| :--- | :---: | ---: |
+| **Notes** | Ready | 3 |
+| Tables | `Supported` | 12 |
+```
+
+* Leading and trailing pipes are optional. Escape a literal pipe as `\|`, including inside inline code or emphasis.
+* The header and delimiter must have the same number of cells. Missing body cells are empty; extra body cells are ignored, as in GitHub.
+* Cells support inline Markdown, including bold, italics, code, and link labels. Tables end at a blank line or another block; fenced code stays literal.
+
+GFM task lists render as clickable checkboxes in preview:
+
+```markdown
+* [ ] Write the note
+* [x] Add tables
+* [ ] Ship it
+  * [ ] Review the release
+```
+
+Click a checkbox (or focus it and press **Space**) to mark a task complete or incomplete. Each change immediately saves the note while keeping preview mode and the current scroll position. Only the character inside the task marker changes; the rest of the Markdown and note settings are preserved. If saving fails, the checkbox reverts. Task lists support nested items, numbered lists, and uppercase `[X]`. Markers in code, ordinary text, or later paragraphs are left literal.
+
+In the editor, **Enter** at the end of a task item adds a new unchecked `[ ]` item, preserving indentation and incrementing numbered lists. This works whether the previous task is checked or unchecked. Press **Enter** on an empty task (including a checked one) to remove its list marker and checkbox and leave the list. Each action can be undone separately.
