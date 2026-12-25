@@ -63,3 +63,5 @@ GFM task lists render as clickable checkboxes in preview:
 ```
 
 Click a checkbox (or focus it and press **Space**) to mark a task complete or incomplete. Each change immediately saves the note while keeping preview mode and the current scroll position. Only the character inside the task marker changes; the rest of the Markdown and note settings are preserved. If saving fails, the checkbox reverts. Task lists support nested items, numbered lists, and uppercase `[X]`. Markers in code, ordinary text, or later paragraphs are left literal.
+
+In the editor, **Enter** at the end of a task item adds a new unchecked `[ ]` item, preserving indentation and incrementing numbered lists. This works whether the previous task is checked or unchecked. Press **Enter** on an empty task (including a checked one) to remove its list marker and checkbox and leave the list. Each action can be undone separately.

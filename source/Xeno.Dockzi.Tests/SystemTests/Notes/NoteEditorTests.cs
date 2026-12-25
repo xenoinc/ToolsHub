@@ -23,6 +23,18 @@ public class NoteEditorTests
   [DataRow("- Parent\r\n  - Child", "- Parent\r\n  - Child\r\n  - ")]
   [DataRow("1. Parent\n   2. Child", "1. Parent\n   2. Child\n   3. ")]
   [DataRow("```\r\n```\r\n- First", "```\r\n```\r\n- First\r\n- ")]
+  [DataRow("* [ ] First", "* [ ] First\r\n* [ ] ")]
+  [DataRow("* [x] Finished", "* [x] Finished\r\n* [ ] ")]
+  [DataRow("+ [X] Finished", "+ [X] Finished\r\n+ [ ] ")]
+  [DataRow("- [\t] First", "- [\t] First\r\n- [ ] ")]
+  [DataRow("9. [x] Finished", "9. [x] Finished\r\n10. [ ] ")]
+  [DataRow("12) [ ] First", "12) [ ] First\r\n13) [ ] ")]
+  [DataRow("* Parent\n  * [x] Child", "* Parent\n  * [x] Child\n  * [ ] ")]
+  [DataRow("1. Parent\r\n   2. [ ] Child", "1. Parent\r\n   2. [ ] Child\r\n   3. [ ] ")]
+  [DataRow("*  [x]  Finished", "*  [x]  Finished\r\n*  [ ] ")]
+  [DataRow("* [x]missing whitespace", "* [x]missing whitespace\r\n* ")]
+  [DataRow("* [yes] invalid", "* [yes] invalid\r\n* ")]
+  [DataRow("* ` [x] code `", "* ` [x] code `\r\n* ")]
   public void EnterContinuesListMarkerNumberAndIndentation(string text, string expected)
   {
     WithEditor(text, editor =>
@@ -42,6 +54,10 @@ public class NoteEditorTests
   [DataRow("```markdown\n- Code")]
   [DataRow("~~~\n1. Code")]
   [DataRow("    - Indented code")]
+  [DataRow("[ ] Ordinary text")]
+  [DataRow("```markdown\n* [ ] Code")]
+  [DataRow("~~~\n1. [x] Code")]
+  [DataRow("    * [ ] Indented code")]
   public void EnterLeavesOrdinaryTextAndCodeToNormalEditorBehavior(string text)
   {
     WithEditor(text, editor =>
@@ -56,6 +72,13 @@ public class NoteEditorTests
   [DataRow("- First\r\n- ", "- First\r\n")]
   [DataRow("1. First\r\n2. ", "1. First\r\n")]
   [DataRow("- Parent\n  * ", "- Parent\n")]
+  [DataRow("* [ ]", "")]
+  [DataRow("* [ ] ", "")]
+  [DataRow("* [x]   ", "")]
+  [DataRow("* [X]\t", "")]
+  [DataRow("* First\r\n* [ ] ", "* First\r\n")]
+  [DataRow("1. First\n2. [x] ", "1. First\n")]
+  [DataRow("* Parent\n  * [ ] ", "* Parent\n")]
   public void EnterOnEmptyItemEndsList(string text, string expected)
   {
     WithEditor(text, editor =>
@@ -63,6 +86,10 @@ public class NoteEditorTests
       editor.CaretIndex = editor.Text.Length;
       Assert.IsTrue(Press(editor, Key.Return));
       Assert.AreEqual(expected, editor.Text);
+      Assert.AreEqual(expected.Length, editor.CaretIndex);
+
+      editor.Undo();
+      Assert.AreEqual(text, editor.Text);
     });
   }
 
@@ -80,6 +107,42 @@ public class NoteEditorTests
       editor.Select(7, 0);
       Assert.IsTrue(Press(editor, Key.Return));
       Assert.AreEqual("- First\r\n- \r\nNext line", editor.Text);
+    });
+  }
+
+  [TestMethod]
+  public void EnterTaskContinuationRequiresLineEndAndPreservesFollowingText()
+  {
+    WithEditor("* [x] First\r\nFollowing", editor =>
+    {
+      editor.CaretIndex = 8;
+      Assert.IsFalse(Press(editor, Key.Return));
+      editor.Select(6, 5);
+      Assert.IsFalse(Press(editor, Key.Return));
+      editor.Select(11, 0);
+      Assert.IsTrue(Press(editor, Key.Return));
+      Assert.AreEqual("* [x] First\r\n* [ ] \r\nFollowing", editor.Text);
+    });
+  }
+
+  [TestMethod]
+  public void EnterTaskContinuationThenEmptyItemExitCanBeUndoneSeparately()
+  {
+    WithEditor("* [x] Done", editor =>
+    {
+      editor.CaretIndex = editor.Text.Length;
+      Assert.IsTrue(Press(editor, Key.Return));
+
+      string continued = "* [x] Done\r\n* [ ] ";
+      Assert.AreEqual(continued, editor.Text);
+      Assert.IsTrue(Press(editor, Key.Return));
+      Assert.AreEqual("* [x] Done\r\n", editor.Text);
+
+      editor.Undo();
+      Assert.AreEqual(continued, editor.Text);
+
+      editor.Undo();
+      Assert.AreEqual("* [x] Done", editor.Text);
     });
   }
 
