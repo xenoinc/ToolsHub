@@ -1,18 +1,28 @@
 namespace Xeno.Dockzi.NotesAddin;
 
+using System.Linq;
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
 using Markdig;
 using Markdig.Extensions.EmphasisExtras;
+using Markdig.Extensions.Tables;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
-/// <summary>Renders CommonMark into native text; HTML and remote images never execute or load.</summary>
+using MarkdownTable = Markdig.Extensions.Tables.Table;
+using MarkdownTableCell = Markdig.Extensions.Tables.TableCell;
+using MarkdownTableRow = Markdig.Extensions.Tables.TableRow;
+using Table = System.Windows.Documents.Table;
+using TableCell = System.Windows.Documents.TableCell;
+using TableRow = System.Windows.Documents.TableRow;
+
+/// <summary>Renders CommonMark and GFM tables into native text; HTML and remote images never execute or load.</summary>
 public static class MarkdownPreview
 {
   private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
     .DisableHtml()
+    .UsePipeTables(new PipeTableOptions { UseGfmRules = true })
     .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough | EmphasisExtraOptions.Subscript | EmphasisExtraOptions.Inserted)
     .Build();
 
@@ -34,7 +44,11 @@ public static class MarkdownPreview
   {
     foreach (var block in source)
     {
-      if (block is ListBlock list)
+      if (block is MarkdownTable table)
+      {
+        target.Add(RenderTable(table));
+      }
+      else if (block is ListBlock list)
       {
         var rendered = new System.Windows.Documents.List
         {
@@ -46,7 +60,7 @@ public static class MarkdownPreview
         if (list.IsOrdered && int.TryParse(list.OrderedStart, out int start) && start > 0)
           rendered.StartIndex = start;
 
-        foreach (ListItemBlock item in list)
+        foreach (ListItemBlock item in list.Cast<ListItemBlock>())
         {
           var entry = new ListItem();
           AddBlocks(entry.Blocks, item);
@@ -149,5 +163,62 @@ public static class MarkdownPreview
           break;
       }
     }
+  }
+
+  private static Table RenderTable(MarkdownTable source)
+  {
+    var table = new Table
+    {
+      CellSpacing = 0,
+      Margin = new Thickness(0, 6, 0, 12),
+    };
+
+    int columnCount = source.ColumnDefinitions.Count;
+    for (int column = 0; column < columnCount; column++)
+      table.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+
+    var rows = new TableRowGroup();
+    table.RowGroups.Add(rows);
+
+    foreach (MarkdownTableRow sourceRow in source.Cast<MarkdownTableRow>())
+    {
+      var row = new TableRow();
+      if (sourceRow.IsHeader)
+      {
+        row.FontWeight = FontWeights.SemiBold;
+        row.Background = new SolidColorBrush(Color.FromArgb(28, 62, 53, 28));
+      }
+
+      for (int column = 0; column < columnCount; column++)
+      {
+        var cell = new TableCell
+        {
+          BorderBrush = new SolidColorBrush(Color.FromArgb(80, 62, 53, 28)),
+          BorderThickness = new Thickness(column == 0 ? 1 : 0, rows.Rows.Count == 0 ? 1 : 0, 1, 1),
+          Padding = new Thickness(7, 5, 7, 5),
+          TextAlignment = source.ColumnDefinitions[column].Alignment switch
+          {
+            TableColumnAlign.Center => TextAlignment.Center,
+            TableColumnAlign.Right => TextAlignment.Right,
+            _ => TextAlignment.Left,
+          },
+        };
+
+        if (column < sourceRow.Count)
+          AddBlocks(cell.Blocks, (MarkdownTableCell)sourceRow[column]);
+
+        if (cell.Blocks.Count == 0)
+          cell.Blocks.Add(new Paragraph());
+
+        foreach (var block in cell.Blocks)
+          block.Margin = new Thickness(0);
+
+        row.Cells.Add(cell);
+      }
+
+      rows.Rows.Add(row);
+    }
+
+    return table;
   }
 }
