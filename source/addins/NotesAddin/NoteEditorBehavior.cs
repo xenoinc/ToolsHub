@@ -97,6 +97,9 @@ internal static partial class NoteEditorBehavior
     }
   }
 
+  [GeneratedRegex(@"^\[(?:[ \t]|[xX])\](?:[ \t]+|$)(.*)$")]
+  private static partial Regex TaskItemRegex();
+
   private static void ToggleFormatting(TextBox editor, string delimiter)
   {
     string text = editor.Text;
@@ -164,6 +167,14 @@ internal static partial class NoteEditorBehavior
     }
   }
 
+  /// <summary>Attempt to continue a Markdown list item at the caret position by inserting the next list marker, or remove the marker when the current item is empty.</summary>
+  /// <remarks>
+  ///   Applies only when there is no selection and the caret is at the end of the current line. Does not
+  ///   continue list-like text inside code blocks. Preserves indentation, increments ordered list numbers, and continues
+  ///   task items as unchecked.
+  /// </remarks>
+  /// <param name="editor">The text editor containing the Markdown content, caret position, and selection to evaluate and update.</param>
+  /// <returns><see langword="true"/> when the list operation is applied; otherwise, <see langword="false"/>.</returns>
   private static bool TryContinueList(TextBox editor)
   {
     if (editor.SelectionLength != 0)
@@ -171,7 +182,7 @@ internal static partial class NoteEditorBehavior
 
     string text = editor.Text;
     int caret = editor.CaretIndex;
-    int end = text.IndexOfAny(new[] { '\r', '\n' }, caret);
+    int end = text.IndexOfAny(['\r', '\n'], caret);
 
     if (end >= 0 && caret != end)
       return false;
@@ -190,13 +201,21 @@ internal static partial class NoteEditorBehavior
       .Any(line => line.Position <= markerPosition && line.Position + line.Slice.Length >= markerPosition)))
       return false;
 
-    if (string.IsNullOrWhiteSpace(match.Groups[4].Value))
+    // If the list item is a task item, continue with an empty task item.
+    string content = match.Groups[4].Value;
+    var task = TaskItemRegex().Match(content);
+    if (task.Success)
+      content = task.Groups[1].Value;
+
+    // If the list item is empty, remove the list marker instead of continuing the list.
+    if (string.IsNullOrWhiteSpace(content))
     {
       editor.Select(start, caret - start);
       ReplaceSelection(editor, string.Empty);
       return true;
     }
 
+    // If the list item is ordered, increment the number for the next item.
     string marker = match.Groups[2].Value;
     if (marker.Length > 1)
     {
@@ -204,8 +223,10 @@ internal static partial class NoteEditorBehavior
       marker = (number + BigInteger.One).ToString(CultureInfo.InvariantCulture) + marker[marker.Length - 1];
     }
 
+    // If the list item is a task item, continue with an empty task item.
     string newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : text.Contains('\n') ? "\n" : Environment.NewLine;
-    ReplaceSelection(editor, newline + match.Groups[1].Value + marker + match.Groups[3].Value);
+    ReplaceSelection(editor, newline + match.Groups[1].Value + marker + match.Groups[3].Value + (task.Success ? "[ ] " : string.Empty));
+
     return true;
   }
 
